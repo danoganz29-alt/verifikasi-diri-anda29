@@ -1,3 +1,296 @@
-git remote add origin https://github.com/danoganz29-alt/verifikasi-diri-anda29.git
-git branch -M main
-git push -u origin main
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login & Verifikasi — Demo</title>
+  <style>
+    :root{
+      --bg:#0f1724; /* dark blue-gray */
+      --card:#0b1220;
+      --accent:#06b6d4;
+      --muted:#94a3b8;
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(6,182,212,0.06), transparent),
+                  linear-gradient(180deg, rgba(255,255,255,0.02), transparent 40%),
+                  var(--bg);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    .card{
+      width:100%;
+      max-width:720px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      border-radius:16px;
+      padding:28px;
+      display:grid;
+      grid-template-columns:1fr 360px;
+      gap:24px;
+      box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+    }
+    h1{margin:0 0 8px 0;font-size:20px}
+    p.lead{margin:0 0 18px 0;color:var(--muted)}
+
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;color:var(--muted)}
+    .input{
+      background:var(--glass);
+      border:1px solid rgba(255,255,255,0.04);
+      padding:10px 12px;
+      border-radius:10px;
+      outline:none;
+      color:inherit;
+      font-size:14px;
+    }
+    .row{display:flex;gap:10px}
+    .col{flex:1}
+    .small{font-size:13px;color:var(--muted)}
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      background:linear-gradient(90deg,var(--accent), #0891b2);
+      border:none;
+      color:#042027;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      transition:transform .08s ease, opacity .12s;
+    }
+    .btn:active{transform:translateY(1px)}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(6,182,212,0.12)}
+
+    .side{
+      background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent);
+      border-radius:12px;
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      justify-content:center;
+    }
+    .hint{font-size:13px;color:var(--muted)}
+
+    .otp-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60}
+    .otp-modal.show{display:flex}
+    .otp-card{background:var(--card);border-radius:12px;padding:18px;width:360px;box-shadow:0 10px 40px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.04)}
+    .otp-row{display:flex;gap:8px}
+    .otp-input{flex:1;padding:10px;border-radius:8px;background:var(--glass);border:1px solid rgba(255,255,255,0.04);text-align:center;font-weight:700;letter-spacing:4px}
+
+    .note{font-size:12px;color:var(--muted)}
+    .success{color:#8ef29a}
+    .error{color:#ffb4b4}
+
+    /* responsive */
+    @media (max-width:880px){
+      .card{grid-template-columns:1fr;max-width:520px}
+      .side{order:-1}
+    }
+  </style>
+</head>
+<body>
+  <div class="card" role="main">
+    <div>
+      <h1>Masuk & Verifikasi</h1>
+      <p class="lead">Masukkan nomor WhatsApp, email Gmail, dan kata sandi. Gunakan tombol verifikasi untuk menerima kode (demo front-end).</p>
+
+      <form id="loginForm" onsubmit="return false;" autocomplete="off">
+        <div>
+          <label for="whatsapp">Nomor WhatsApp (contoh: 628123456789)</label>
+          <input id="whatsapp" class="input" placeholder="628..." inputmode="numeric">
+        </div>
+
+        <div>
+          <label for="email">Email (Gmail)</label>
+          <input id="email" class="input" placeholder="nama@gmail.com" type="email">
+        </div>
+
+        <div>
+          <label for="password">Kata sandi</label>
+          <input id="password" class="input" placeholder="Masukkan kata sandi" type="password">
+        </div>
+
+        <div class="row">
+          <button id="waBtn" class="btn" type="button">🔒 Verifikasi via WhatsApp</button>
+          <button id="mailBtn" class="btn ghost" type="button">✉️ Verifikasi via Gmail</button>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+          <button id="loginBtn" class="btn" type="button">Masuk</button>
+          <div id="status" class="small" aria-live="polite"></div>
+        </div>
+      </form>
+
+      <p class="note" style="margin-top:12px">Catatan: Ini adalah demo antarmuka client-side. Untuk produksi, lakukan verifikasi di server (SMS/WhatsApp provider, email service, OAuth, dll.)</p>
+    </div>
+
+    <aside class="side">
+      <div>
+        <strong>Langkah Verifikasi</strong>
+        <ol style="margin:8px 0 0 18px;color:var(--muted)">
+          <li>Klik salah satu tombol verifikasi.</li>
+          <li>Demo akan membuat kode 6-digit dan membuka aplikasi/layanan (WhatsApp/mailto).</li>
+          <li>Masukkan kode yang Anda terima pada modal untuk menyelesaikan verifikasi.</li>
+        </ol>
+      </div>
+
+      <div class="hint">Tips: Untuk demo di desktop, WhatsApp akan membuka <code>https://wa.me</code>. Pastikan nomor berformat internasional (contoh: 628... untuk Indonesia).</div>
+    </aside>
+  </div>
+
+  <!-- OTP Modal -->
+  <div id="otpModal" class="otp-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="otp-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <strong>Masukkan Kode Verifikasi</strong>
+        <button id="closeOtp" class="btn ghost" style="padding:6px 10px">Tutup</button>
+      </div>
+      <div id="otpInfo" class="note">Kode dikirim ke tujuan Anda. (Demo — kode juga ditampilkan di layar console.)</div>
+      <div style="height:12px"></div>
+      <div class="otp-row">
+        <input id="otpInput" class="otp-input" maxlength="6" inputmode="numeric" placeholder="— — — — — —">
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button id="verifyOtp" class="btn">Verifikasi</button>
+        <button id="resendOtp" class="btn ghost" type="button">Kirim Ulang</button>
+      </div>
+      <div style="height:10px"></div>
+      <div id="otpResult" class="note"></div>
+    </div>
+  </div>
+
+  <script>
+    // Simple front-end demo: generate a code and simulate sending via WhatsApp / mailto.
+    (function(){
+      const waBtn = document.getElementById('waBtn');
+      const mailBtn = document.getElementById('mailBtn');
+      const loginBtn = document.getElementById('loginBtn');
+      const whatsapp = document.getElementById('whatsapp');
+      const email = document.getElementById('email');
+      const password = document.getElementById('password');
+      const status = document.getElementById('status');
+
+      const otpModal = document.getElementById('otpModal');
+      const otpInput = document.getElementById('otpInput');
+      const verifyOtp = document.getElementById('verifyOtp');
+      const resendOtp = document.getElementById('resendOtp');
+      const otpResult = document.getElementById('otpResult');
+      const closeOtp = document.getElementById('closeOtp');
+      const otpInfo = document.getElementById('otpInfo');
+
+      let currentOtp = null;
+      let lastMethod = null; // 'wa' or 'mail'
+
+      function generateOtp(){
+        return Math.floor(100000 + Math.random()*900000).toString();
+      }
+
+      function openWhatsApp(number, text){
+        // try wa.me (works on desktop+mobile when WhatsApp Web / app available)
+        const cleaned = (number||'').replace(/[^0-9]/g,'');
+        if(!cleaned){
+          alert('Masukkan nomor WhatsApp yang valid terlebih dahulu. (contoh: 628123456789)')
+          return;
+        }
+        const url = 'https://wa.me/' + cleaned + '?text=' + encodeURIComponent(text);
+        window.open(url, '_blank');
+      }
+
+      function openMail(emailAddr, subject, body){
+        if(!emailAddr || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailAddr)){
+          alert('Masukkan alamat Gmail yang valid terlebih dahulu.');
+          return;
+        }
+        const url = 'mailto:' + encodeURIComponent(emailAddr) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+        window.location.href = url;
+      }
+
+      function showOtpModal(){
+        otpModal.classList.add('show');
+        otpModal.setAttribute('aria-hidden','false');
+        otpInput.value = '';
+        otpInput.focus();
+        otpResult.textContent = '';
+      }
+      function hideOtpModal(){
+        otpModal.classList.remove('show');
+        otpModal.setAttribute('aria-hidden','true');
+      }
+
+      function sendOtp(method){
+        currentOtp = generateOtp();
+        lastMethod = method;
+        console.log('Generated OTP (demo):', currentOtp);
+        otpInfo.textContent = `Kode 6-digit telah dibuat. (Demo — kode ditampilkan di console browser.)`;
+
+        if(method === 'wa'){
+          const text = `Kode verifikasi Anda: ${currentOtp}`;
+          openWhatsApp(whatsapp.value.trim(), text);
+        } else if(method === 'mail'){
+          const subject = 'Kode Verifikasi Anda';
+          const body = `Kode verifikasi: ${currentOtp}\n\nJangan berikan kode ini ke orang lain.`;
+          openMail(email.value.trim(), subject, body);
+        }
+
+        // show modal for entering code
+        setTimeout(showOtpModal, 300);
+      }
+
+      waBtn.addEventListener('click', ()=> sendOtp('wa'));
+      mailBtn.addEventListener('click', ()=> sendOtp('mail'));
+
+      verifyOtp.addEventListener('click', ()=>{
+        const val = (otpInput.value||'').trim();
+        if(!val){ otpResult.textContent = 'Masukkan kode verifikasi.'; otpResult.className='error'; return; }
+        if(val === currentOtp){
+          otpResult.textContent = 'Verifikasi berhasil — Anda sekarang masuk.'; otpResult.className='success';
+          status.textContent = 'Status: masuk (demo)';
+          hideOtpModal();
+        } else {
+          otpResult.textContent = 'Kode tidak cocok. Coba lagi.'; otpResult.className='error';
+        }
+      });
+
+      resendOtp.addEventListener('click', ()=>{
+        if(!lastMethod){ alert('Metode verifikasi belum dipilih.'); return; }
+        sendOtp(lastMethod);
+      });
+
+      closeOtp.addEventListener('click', hideOtpModal);
+
+      // login button (demo): require at least one verified method (this demo doesn't persist verification)
+      loginBtn.addEventListener('click', ()=>{
+        if(!password.value){ status.textContent='Masukkan kata sandi.'; return; }
+        // In a real app: check password and verification on server.
+        // Demo: setelah verifikasi, redirect ke Gmail
+        if(currentOtp && password.value){
+          window.location.href = 'https://mail.google.com';
+          return;
+        }
+        status.textContent = 'Mencoba masuk... (demo — verifikasi hanya via modal)';
+        // small demo behavior: if currentOtp is null, ask to verify
+        if(!currentOtp){ status.textContent='Silakan verifikasi via WhatsApp atau Gmail terlebih dahulu.'; }
+        else{ status.textContent='Jika Anda sudah memverifikasi kode, Anda telah masuk (demo).'; }
+      });
+
+      // accessible: close modal on Escape
+      document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') hideOtpModal(); });
+
+    })();
+  </script>
+</body>
+</html>
